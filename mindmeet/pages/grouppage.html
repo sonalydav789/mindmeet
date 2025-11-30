@@ -1,0 +1,128 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Group Page</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="logo">MindMeet</div>
+      <nav class="nav"><a href="dashboard.html">Back</a></nav>
+    </header>
+
+    <div id="groupContent"></div>
+  </div>
+
+  <script src="../assets/js/app.js"></script>
+  <script>
+    const user = App.current()
+    if(!user) location.href = 'login.html'
+    const params = new URLSearchParams(location.search)
+    const gid = params.get('group')
+    const group = App.findGroup(gid)
+    const content = document.getElementById('groupContent')
+    if(!group){
+      content.innerHTML = '<div class="card">Group not found</div>'
+    } else {
+      content.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><h1>${group.name}</h1><div class="small">${group.description || ''}</div></div>
+          <div><button id="btnPropose" class="btn btn-primary">Propose New Study Session</button></div>
+        </div>
+
+        <div class="grid twoCol" style="margin-top:1rem">
+          <div>
+            <div id="calendarBlock" class="card"><h3>Calendar</h3><div id="calendarList"></div></div>
+            <div id="activeProposals" class="card" style="margin-top:1rem"><h3>Active proposals</h3></div>
+          </div>
+          <aside>
+            <div class="card">
+              <h3>Group Info</h3>
+              <div class="small">Members: ${group.members.length}</div>
+            </div>
+            <div id="proposalFormSpot" class="card" style="margin-top:1rem"></div>
+          </aside>
+        </div>
+      `
+      renderCalendar()
+      renderProposals()
+    }
+
+    function renderCalendar(){
+      const proposals = App.getProposalsForGroup(gid)
+      const list = document.getElementById('calendarList')
+      list.innerHTML = ''
+      const events = []
+      proposals.forEach(p=>{
+        p.slots.forEach(s=> events.push({title:p.title, start:s.start, focus:s.focus_score}))
+      })
+      events.sort((a,b)=> new Date(a.start) - new Date(b.start))
+      if(events.length === 0) list.innerHTML = '<div class="small">No scheduled sessions</div>'
+      else{
+        events.forEach(e=>{
+          const div = document.createElement('div')
+          div.className = 'calendarItem'
+          div.innerHTML = `<div><div style="font-weight:700">${e.title}</div><div class="small">${new Date(e.start).toLocaleString()}</div></div><div class="badge">Focus ${e.focus}</div>`
+          list.appendChild(div)
+        })
+      }
+    }
+
+    function renderProposals(){
+      const out = document.getElementById('activeProposals')
+      out.innerHTML = '<h3>Active proposals</h3>'
+      const proposals = App.getProposalsForGroup(gid)
+      if(proposals.length === 0) out.innerHTML += '<div class="small" style="margin-top:0.6rem">No proposals yet</div>'
+      else{
+        proposals.forEach(p=>{
+          const div = document.createElement('div')
+          div.className = 'card'
+          div.style.marginTop = '0.6rem'
+          div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+            <div><div style="font-weight:700">${p.title}</div><div class="small">${p.description || ''}</div></div>
+            <div><a class="btn btn-alt" href="proposalpage.html?proposal=${p.id}">Open</a></div>
+          </div>`
+          out.appendChild(div)
+        })
+      }
+    }
+
+    document.getElementById('btnPropose').onclick = () => {
+      showProposalForm()
+    }
+
+    function showProposalForm(){
+      const spot = document.getElementById('proposalFormSpot')
+      spot.innerHTML = `
+        <h3>Create proposal</h3>
+        <div class="formGroup"><input id="pTitle" class="input" placeholder="Title" /></div>
+        <div class="formGroup"><textarea id="pDesc" class="input" placeholder="Description"></textarea></div>
+        <div id="slotsWrap"></div>
+        <div style="display:flex;gap:0.6rem;margin-top:0.6rem">
+          <button id="addSlot" class="btn btn-alt">Add time slot</button>
+          <button id="createProposal" class="btn btn-primary">Create Proposal</button>
+        </div>
+      `
+      document.getElementById('addSlot').onclick = () => {
+        const sw = document.getElementById('slotsWrap')
+        const idx = sw.children.length
+        const el = document.createElement('div')
+        el.style.marginBottom = '0.6rem'
+        el.innerHTML = `<input class="input slotInput" type="datetime-local" data-idx="${idx}" />`
+        sw.appendChild(el)
+      }
+      document.getElementById('createProposal').onclick = () => {
+        const title = document.getElementById('pTitle').value.trim()
+        const desc = document.getElementById('pDesc').value.trim()
+        const slots = Array.from(document.querySelectorAll('.slotInput')).map(i=>({ start: i.value }))
+        if(!title || slots.length === 0) return alert('add title and at least one slot')
+        App.createProposal(gid, title, desc, slots)
+        location.reload()
+      }
+    }
+  </script>
+</body>
+</html>

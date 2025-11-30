@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MindMeet</title>
+<style>
+  :root{
+    --bg: #e8d9f7;
+    --card: #fff;
+    --primary: #6a2b91;
+    --soft: #efe1fb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial, Helvetica, sans-serif;background:var(--bg);color:#222}
+  nav{display:flex;justify-content:space-between;align-items:center;padding:18px;background:beige}
+  nav h2{color:blueviolet;margin:0;font-size:1.2rem}
+  .navitems{display:flex;gap:18px}
+  a{text-decoration:none;color:black;font-weight:600}
+  .wrap{max-width:920px;margin:20px auto;padding:12px}
+  .bar{background:var(--card);padding:12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center}
+  .brand{color:var(--primary);font-weight:700}
+  .maincard{background:var(--card);border-radius:12px;padding:14px;margin-top:12px}
+  .groups{display:flex;flex-direction:column;gap:10px}
+  .group{background:var(--soft);padding:12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center}
+  .groupInfo{min-width:0}
+  .groupTitle{font-weight:700;font-size:1rem}
+  .groupDesc{color:#5d4b7a;font-size:0.95rem;margin-top:6px}
+  .memberList{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--primary);color:#fff;font-weight:700}
+  .actions{display:flex;gap:8px;align-items:center}
+  .btn{padding:8px 12px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-alt{background:transparent;border:2px solid #edd6fb;color:var(--primary)}
+  .createBtn{margin-top:12px;padding:12px;border-radius:10px;background:var(--primary);color:#fff;width:100%;font-weight:700}
+  .sessionBox{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .sessionCard{background:var(--card);padding:10px;border-radius:10px}
+  #modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);align-items:center;justify-content:center;z-index:999}
+  .modalInner{background:#fff;padding:16px;border-radius:10px;width:92%;max-width:520px}
+  .input{width:100%;padding:10px;border-radius:8px;border:1px solid #eee;margin-top:8px}
+  @media (max-width:600px){
+    nav{padding:12px}
+    .group{flex-direction:column;align-items:flex-start}
+    .actions{width:100%;justify-content:flex-start}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav>
+    <h2>MINDMEET</h2>
+    <div class="navitems">
+      <a href="#about">about us</a>
+      <a href="#contact">contact us</a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="bar">
+    <div class="brand">Mind Meet</div>
+    <div id="who">User</div>
+  </div>
+
+  <div class="maincard">
+    <h3 style="margin:0 0 8px 0">Choose your interest</h3>
+    <div class="groups" id="groupsArea"></div>
+    <button id="openCreate" class="createBtn">+ Create New Group</button>
+
+    <div style="margin-top:18px">
+      <h3 style="margin:0 0 8px 0">Upcoming Sessions</h3>
+      <div id="upcoming" class="sessionBox"></div>
+    </div>
+  </div>
+</main>
+
+<div id="modal">
+  <div class="modalInner">
+    <h3 style="margin:0 0 8px 0">Create Group</h3>
+    <input id="gname" class="input" placeholder="Group name" />
+    <input id="gdesc" class="input" placeholder="Short description (optional)" />
+    <input id="emails" class="input" placeholder="Invite participants (emails, comma separated)" />
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button id="closeModal" class="btn btn-alt">Cancel</button>
+      <button id="createGroup" class="btn btn-primary">Create</button>
+    </div>
+  </div>
+</div>
+
+<section id="about" style="max-width:920px;margin:18px auto;padding:12px">
+  <div style="background:#fff;padding:12px;border-radius:10px">
+    <h3 style="margin:0 0 8px 0">About us</h3>
+    <p style="margin:0 0 8px 0;color:#444">Mind Meet helps learners connect, create study groups, propose sessions and invite members. Learn together, stay consistent.</p>
+  </div>
+</section>
+
+<section id="contact" style="max-width:920px;margin:18px auto;padding:12px">
+  <div style="background:rgba(78,74,74,0.05);padding:12px;border-radius:10px;text-align:center">
+    <h3 style="margin:0 0 6px 0">Contact us</h3>
+    <p style="margin:0">mindmeet.com</p>
+    <p style="margin:6px 0 0 0">+91-2635324534</p>
+  </div>
+</section>
+
+<script>
+(function(){
+  function seed(){
+    if(!localStorage.getItem('mm_users')){
+      const users=[{id:'u1',name:'Sonal',email:'test@test.com',pass:'1234'}]
+      localStorage.setItem('mm_users', JSON.stringify(users))
+      localStorage.setItem('mm_current', JSON.stringify(users[0]))
+      const groups=[
+        {id:'g1',name:'AI Learners',description:'AI study group',owner:'u1',members:['u1']},
+        {id:'g2',name:'Web Dev',description:'Web projects',owner:'u1',members:['u1']},
+        {id:'g3',name:'Fitness Buddies',description:'Fitness and wellness',owner:'u1',members:['u1']}
+      ]
+      localStorage.setItem('mm_groups', JSON.stringify(groups))
+      localStorage.setItem('mm_proposals', JSON.stringify([]))
+    }
+  }
+
+  function get(key){ return JSON.parse(localStorage.getItem(key) || 'null') }
+  function set(key,val){ localStorage.setItem(key, JSON.stringify(val)) }
+  function current(){ return get('mm_current') }
+  function users(){ return get('mm_users') || [] }
+  function groups(){ return get('mm_groups') || [] }
+  function proposals(){ return get('mm_proposals') || [] }
+  function saveGroups(g){ set('mm_groups', g) }
+  function saveProposals(p){ set('mm_proposals', p) }
+
+  seed()
+  const cur = current() || { name: 'User' }
+  document.getElementById('who').textContent = cur.name
+
+  function renderGroups(){
+    const wrap = document.getElementById('groupsArea'); wrap.innerHTML = ''
+    const gs = groups()
+    if(gs.length === 0){ wrap.innerHTML = '<div class="small">No groups yet</div>'; return }
+    gs.forEach(g=>{
+      const node = document.createElement('div'); node.className = 'group'
+      const members = (g.members||[]).map(id => users().find(u => u.id === id) || { id, name:'Unknown', email:'' })
+      const memberHtml = members.slice(0,4).map(m=>`<div style="display:flex;align-items:center;gap:8px"><div class="avatar">${(m.name||m.email||'U').slice(0,1).toUpperCase()}</div><div style="min-width:0"><div style="font-weight:700">${m.name||m.email}</div><div style="font-size:12px;color:#666">${m.email||''}</div></div></div>`).join('')
+      node.innerHTML = `<div class="groupInfo"><div class="groupTitle">${g.name}</div><div class="groupDesc">${g.description||''}</div><div class="memberList">${memberHtml}</div></div>
+                        <div class="actions">
+                          <a class="btn btn-alt" href="grouppage.html?group=${g.id}">Open</a>
+                          <button class="btn btn-primary" data-invite="${g.id}">Invite</button>
+                          <button class="btn btn-alt" data-leave="${g.id}">Leave</button>
+                        </div>`
+      wrap.appendChild(node)
+    })
+
+    document.querySelectorAll('button[data-invite]').forEach(b=>{
+      b.onclick = (e)=>{
+        const gid = e.target.getAttribute('data-invite')
+        const email = prompt('Enter email to invite')
+        if(!email) return
+        const us = users(); let u = us.find(x=>x.email===email)
+        if(!u){ u = { id:'u'+Date.now(), name: email.split('@')[0], email, pass:'temp' }; us.push(u); set('mm_users', us) }
+        const gs = groups(); const g = gs.find(x=>x.id===gid)
+        if(!g.members.includes(u.id)) g.members.push(u.id)
+        saveGroups(gs); alert('Invited ' + email); renderGroups(); renderUpcoming()
+      }
+    })
+
+    document.querySelectorAll('button[data-leave]').forEach(b=>{
+      b.onclick = (e)=>{
+        const gid = e.target.getAttribute('data-leave'); const gs = groups(); const g = gs.find(x=>x.id===gid)
+        g.members = g.members.filter(id => id !== (current() && current().id))
+        saveGroups(gs); alert('You left the group'); renderGroups(); renderUpcoming()
+      }
+    })
+  }
+
+  function renderUpcoming(){
+    const out = document.getElementById('upcoming'); out.innerHTML = ''
+    const ps = proposals()
+    const events = []
+    ps.forEach(p=> p.slots && p.slots.forEach(s => events.push({ title:p.title, start:s.start, groupId:p.groupId })))
+    events.sort((a,b)=> new Date(a.start) - new Date(b.start))
+    if(events.length === 0){ out.innerHTML = '<div style="color:#666">No upcoming sessions</div>'; return }
+    events.slice(0,6).forEach(e=>{
+      const el = document.createElement('div'); el.className = 'sessionCard'
+      const g = groups().find(x=>x.id===e.groupId) || { name:'Group' }
+      el.innerHTML = `<div style="font-weight:700">${e.title}</div><div style="font-size:13px;color:#555">${new Date(e.start).toLocaleString()}</div><div style="font-size:12px;color:#666">Group: ${g.name}</div>`
+      out.appendChild(el)
+    })
+  }
+
+  document.getElementById('openCreate').onclick = ()=> document.getElementById('modal').style.display = 'flex'
+  document.getElementById('closeModal').onclick = ()=> document.getElementById('modal').style.display = 'none'
+
+  document.getElementById('createGroup').onclick = ()=>{
+    const name = document.getElementById('gname').value.trim(); const desc = document.getElementById('gdesc').value.trim(); const invites = document.getElementById('emails').value.trim()
+    if(!name){ alert('Enter group name'); return }
+    const gs = groups()
+    const uid = current().id
+    const g = { id:'g'+Date.now(), name, description:desc, owner:uid, members:[uid] }
+    if(invites){
+      const list = invites.split(',').map(x=>x.trim()).filter(Boolean)
+      const us = users()
+      list.forEach(email=>{
+        let u = us.find(x=>x.email===email)
+        if(!u){ u = { id:'u'+Date.now()+Math.floor(Math.random()*1000), name: email.split('@')[0], email, pass:'temp' }; us.push(u) }
+        if(!g.members.includes(u.id)) g.members.push(u.id)
+      })
+      set('mm_users', us)
+    }
+    gs.push(g); saveGroups(gs)
+    document.getElementById('gname').value=''; document.getElementById('gdesc').value=''; document.getElementById('emails').value=''
+    document.getElementById('modal').style.display = 'none'
+    renderGroups(); renderUpcoming()
+  }
+
+  renderGroups(); renderUpcoming()
+})()
+</script>
+
+</body>
+</html>

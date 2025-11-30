@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Proposal Page</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="logo">MindMeet</div>
+      <nav class="nav"><a href="dashboard.html">Back</a></nav>
+    </header>
+
+    <div id="proposalContent"></div>
+  </div>
+
+  <script src="../assets/js/app.js"></script>
+  <script>
+    const user = App.current()
+    if(!user) location.href='login.html'
+    const params = new URLSearchParams(location.search)
+    const pid = params.get('proposal')
+    const p = App.findProposal(pid)
+    const out = document.getElementById('proposalContent')
+    if(!p){
+      out.innerHTML = '<div class="card">Proposal not found</div>'
+    } else {
+      out.innerHTML = `<div><h1>${p.title}</h1><div class="small">${p.description || ''}</div></div><div style="margin-top:1rem" id="slotsArea"></div>`
+      renderSlots()
+    }
+
+    function renderSlots(){
+      const slotsArea = document.getElementById('slotsArea')
+      slotsArea.innerHTML = ''
+      p.slots.forEach(s=>{
+        const div = document.createElement('div')
+        div.className = 'slotCard'
+        div.innerHTML = `<div class="slotHeader">
+          <div>
+            <div style="font-weight:700">${new Date(s.start).toLocaleString()}</div>
+            <div class="small">Votes ${s.votes_count || s.votes?.length || 0}</div>
+          </div>
+          <div><div class="badge">Focus ${s.focus_score || 0}</div></div>
+        </div>
+        <div style="margin-top:0.6rem" class="voteRow">
+          <button class="btn btn-primary" data-slot="${s.id}">Vote for this Slot</button>
+          <button class="btn btn-alt" data-rem="${s.id}">Set Reminder</button>
+        </div>`
+        slotsArea.appendChild(div)
+      })
+
+      slotsArea.querySelectorAll('button[data-slot]').forEach(b=>{
+        b.onclick = (e)=>{
+          const sid = e.target.getAttribute('data-slot')
+          const res = App.voteSlot(p.id, sid)
+          if(res === 'already') return alert('you already voted')
+          alert('voted')
+          location.reload()
+        }
+      })
+
+      slotsArea.querySelectorAll('button[data-rem]').forEach(b=>{
+        b.onclick = (e)=>{
+          const sid = e.target.getAttribute('data-rem')
+          App.setReminder(p.id, sid)
+          alert('reminder set')
+          location.reload()
+        }
+      })
+    }
+  </script>
+</body>
+</html>

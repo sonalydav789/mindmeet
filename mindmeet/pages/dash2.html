@@ -1,0 +1,135 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Temp Dashboard Test</title>
+<style>
+  body{font-family:Arial;margin:0;background:#e0c8f0;color:#222}
+  .wrap{max-width:900px;margin:24px auto;padding:16px}
+  .bar{background:#fff;padding:12px;border-radius:8px;display:flex;justify-content:space-between;align-items:center}
+  .brand{color:#6a2b91;font-weight:700}
+  .card{background:#fff;padding:12px;border-radius:10px;margin-top:12px}
+  .group{background:#f1e6fb;padding:12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .btn{padding:8px 12px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
+  .btn-primary{background:#6a2b91;color:#fff}
+  .btn-alt{background:transparent;border:2px solid #edd6fb;color:#6a2b91}
+  .input{width:100%;padding:8px;border:1px solid #eee;border-radius:8px;margin-top:8px}
+  #modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);align-items:center;justify-content:center}
+  .modalInner{background:#fff;padding:14px;border-radius:10px;width:92%;max-width:520px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="bar"><div class="brand">MIND MEET</div><div id="who">User</div></div>
+
+    <div class="card">
+      <h3>Your groups</h3>
+      <div id="groups"></div>
+      <button id="open" class="btn btn-primary" style="width:100%;margin-top:12px">+ Create New Group</button>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>Upcoming</h3>
+      <div id="upcoming">No sessions</div>
+    </div>
+  </div>
+
+  <div id="modal">
+    <div class="modalInner">
+      <h3>Create group</h3>
+      <input id="gname" class="input" placeholder="Group name" />
+      <input id="gdesc" class="input" placeholder="Description (optional)" />
+      <input id="emails" class="input" placeholder="Invite emails (comma separated)" />
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button id="close" class="btn btn-alt">Cancel</button>
+        <button id="create" class="btn btn-primary">Create</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  function initSeed(){
+    if(!localStorage.getItem('mm_users')){
+      const users=[{id:'u1',name:'Sonal',email:'test@test.com',pass:'1234'}]
+      localStorage.setItem('mm_users', JSON.stringify(users))
+      localStorage.setItem('mm_current', JSON.stringify(users[0]))
+      localStorage.setItem('mm_groups', JSON.stringify([
+        {id:'g1',name:'AI Learners',description:'AI study group',owner:'u1',members:['u1']},
+        {id:'g2',name:'Web Dev',description:'Web projects',owner:'u1',members:['u1']},
+        {id:'g3',name:'Hackathon Team',description:'Build fast',owner:'u1',members:['u1']}
+      ]))
+      localStorage.setItem('mm_proposals', JSON.stringify([]))
+    }
+  }
+  function get(key){ return JSON.parse(localStorage.getItem(key) || 'null') }
+  function set(key,v){ localStorage.setItem(key, JSON.stringify(v)) }
+  function current(){ return get('mm_current') }
+  function users(){ return get('mm_users') || [] }
+  function groups(){ return get('mm_groups') || [] }
+  function saveGroups(g){ set('mm_groups', g) }
+  initSeed()
+  document.getElementById('who').textContent = current().name
+
+  function render(){
+    const gdiv = document.getElementById('groups')
+    gdiv.innerHTML = ''
+    groups().forEach(g=>{
+      const d = document.createElement('div'); d.className='group'
+      d.innerHTML = '<div><div style="font-weight:700">'+g.name+'</div><div style="color:#5d4b7a">'+(g.description||'')+'</div></div><div><button class="btn btn-alt" data-open="'+g.id+'">Open</button> <button class="btn btn-primary" data-invite="'+g.id+'">Invite</button></div>'
+      gdiv.appendChild(d)
+    })
+  }
+
+  document.getElementById('open').onclick = ()=> document.getElementById('modal').style.display='flex'
+  document.getElementById('close').onclick = ()=> document.getElementById('modal').style.display='none'
+
+  document.getElementById('create').onclick = ()=>{
+    const name = document.getElementById('gname').value.trim()
+    const desc = document.getElementById('gdesc').value.trim()
+    const emails = document.getElementById('emails').value.trim()
+    if(!name){ alert('enter name'); return }
+    const gs = groups()
+    const cur = current()
+    const id = 'g'+Date.now()
+    const g = {id,name,description:desc,owner:cur.id,members:[cur.id]}
+    if(emails){
+      const list = emails.split(',').map(x=>x.trim()).filter(Boolean)
+      const us = users()
+      list.forEach(email=>{
+        let u = us.find(x=>x.email===email)
+        if(!u){ u = {id:'u'+Date.now()+Math.floor(Math.random()*1000), name: email.split('@')[0], email, pass:'temp'}; us.push(u) }
+        if(!g.members.includes(u.id)) g.members.push(u.id)
+      })
+      set('mm_users', us)
+    }
+    gs.push(g)
+    saveGroups(gs)
+    document.getElementById('gname').value=''; document.getElementById('gdesc').value=''; document.getElementById('emails').value=''
+    document.getElementById('modal').style.display='none'
+    render()
+  }
+
+  document.addEventListener('click', function(e){
+    if(e.target.matches('[data-invite]')){
+      const id = e.target.getAttribute('data-invite')
+      const email = prompt('Enter email to invite')
+      if(!email) return
+      const us = users()
+      let u = us.find(x=>x.email===email)
+      if(!u){ u = {id:'u'+Date.now(), name:email.split('@')[0], email, pass:'temp'}; us.push(u); set('mm_users', us) }
+      const gs = groups(); const g = gs.find(x=>x.id===id)
+      if(!g.members.includes(u.id)) g.members.push(u.id); saveGroups(gs)
+      alert('Invited '+email); render()
+    }
+    if(e.target.matches('[data-open]')){
+      alert('Open group (test) id=' + e.target.getAttribute('data-open'))
+    }
+  })
+
+  render()
+})()
+</script>
+</body>
+</html>

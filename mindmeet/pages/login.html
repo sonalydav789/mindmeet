@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login</title>
+  <style>
+    body{
+      margin:0;
+      height:100vh;
+      background:rgb(205,170,238);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-family:Arial;
+    }
+    .box{
+      width:90%;
+      max-width:420px;
+      background:#fff;
+      padding:2rem;
+      border-radius:12px;
+      box-shadow:0 6px 22px rgba(0,0,0,0.1);
+    }
+    h2{
+      margin:0 0 1rem 0;
+      text-align:center;
+      color:rgb(130,30,169);
+      font-family:'Times New Roman';
+    }
+    label{display:block;margin-top:1rem;font-weight:600}
+    input{
+      width:100%;
+      padding:0.8rem;
+      border:1px solid #ddd;
+      border-radius:8px;
+      margin-top:0.4rem;
+    }
+    button{
+      width:100%;
+      margin-top:1.4rem;
+      padding:0.9rem;
+      border:none;
+      background:rgb(130,30,169);
+      color:white;
+      font-weight:700;
+      border-radius:8px;
+      cursor:pointer;
+    }
+    .link{
+      margin-top:1rem;
+      text-align:center;
+      font-size:0.9rem;
+    }
+    .link a{color:#333;text-decoration:none;font-weight:600}
+  </style>
+</head>
+<body>
+
+  <div class="box">
+    <h2>MIND MEET</h2>
+
+    <form id="loginForm">
+      <label>Email</label>
+      <input id="email" type="email" required>
+      <label>Password</label>
+      <input id="password" type="password" required>
+      <button type="submit">Login</button>
+    </form>
+
+    <div class="link">
+      <a href="signup.html">Don't have an account? Sign up</a>
+    </div>
+  </div>
+
+<script>
+  function get(key){ return JSON.parse(localStorage.getItem(key) || '[]') }
+  function set(key,val){ localStorage.setItem(key, JSON.stringify(val)) }
+
+  document.getElementById("loginForm").addEventListener("submit", function(e){
+    e.preventDefault()
+
+    const email = document.getElementById("email").value.trim()
+    const pass  = document.getElementById("password").value.trim()
+
+    let users = get("mm_users")
+    let u = users.find(x => x.email === email)
+
+    if(!u){
+      u = { id:"u"+Date.now(), name:email.split("@")[0], email:email, pass:pass }
+      users.push(u)
+      set("mm_users", users)
+    }
+
+    localStorage.setItem("mm_current", JSON.stringify(u))
+    window.location.href = "dashboard.html"
+  })
+</script>
+
+</body>
+</html>
